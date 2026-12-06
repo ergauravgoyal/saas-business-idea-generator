@@ -56,7 +56,7 @@ export default function Home() {
             <div className="container mx-auto px-4 py-12">
                 {/* Header */}
                 <header className="text-center mb-12">
-                    <h1 className="text-5xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent mb-4">
+                    <h1 className="text-5xl font-bold bg-gradient-to-r from-orange-600 to-indigo-600 bg-clip-text text-transparent mb-4">
                         Business Idea Generator
                     </h1>
                     <p className="text-gray-600 dark:text-gray-400 text-lg">
