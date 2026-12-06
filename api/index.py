@@ -28,7 +28,7 @@ def idea():
 
     client = OpenAI(api_key=api_key, base_url=api_base_url)
     prompt = (
-        "Come up with a new business idea for AI Agents and keep it under 200 words."
+        "Reply with a new business idea for AI Agents, formatted with headings, sub-hedings and bullet points and keep it under 200 words."
     )
     try:
         stream = client.chat.completions.create(

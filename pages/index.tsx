@@ -7,7 +7,6 @@ import remarkBreaks from 'remark-breaks';
 
 export default function Home() {
     const [idea, setIdea] = useState<string>('…loading');
-    const [isStreaming, setIsStreaming] = useState(true);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -15,13 +14,14 @@ export default function Home() {
 
         const readIdea = async () => {
             try {
-                const response = await fetch('/api', { signal: controller.signal });
+                const response = await fetch('/api', {
+                    signal: controller.signal,
+                });
                 if (!response.ok) {
                     const errorBody = await response.text();
-                    const message = `API request failed (${response.status}): ${errorBody}`;
-                    console.error(message);
-                    setIdea(message);
-                    return;
+                    throw new Error(
+                        `API request failed (${response.status}): ${errorBody}`
+                    );
                 }
                 if (!response.body) {
                     throw new Error('Streaming response body is unavailable');
@@ -41,12 +41,9 @@ export default function Home() {
                 if (controller.signal.aborted) return;
                 console.error('Error fetching idea:', error);
                 setIdea(
-                    buffer || `Error fetching idea: ${error instanceof Error ? error.message : String(error)}`
+                    buffer ||
+                        `Error fetching idea: ${error instanceof Error ? error.message : String(error)}`
                 );
-            } finally {
-                if (!controller.signal.aborted) {
-                    setIsStreaming(false);
-                }
             }
         };
 
@@ -55,21 +52,37 @@ export default function Home() {
     }, []);
 
     return (
-        <main className="p-8 font-sans">
-            <h1 className="text-3xl font-bold mb-4">
-                Business Idea Generator
-            </h1>
-            <div className="w-full max-w-2xl p-6 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-md">
-                <div className="prose prose-gray dark:prose-invert max-w-none">
-                    {isStreaming ? (
-                        <p className="whitespace-pre-wrap">{idea}</p>
-                    ) : (
-                        <ReactMarkdown
-                            remarkPlugins={[remarkGfm, remarkBreaks]}
-                        >
-                            {idea}
-                        </ReactMarkdown>
-                    )}
+        <main className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+            <div className="container mx-auto px-4 py-12">
+                {/* Header */}
+                <header className="text-center mb-12">
+                    <h1 className="text-5xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent mb-4">
+                        Business Idea Generator
+                    </h1>
+                    <p className="text-gray-600 dark:text-gray-400 text-lg">
+                        AI-powered innovation at your fingertips
+                    </p>
+                </header>
+
+                {/* Content Card */}
+                <div className="max-w-3xl mx-auto">
+                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 backdrop-blur-lg bg-opacity-95">
+                        {idea === '…loading' ? (
+                            <div className="flex items-center justify-center py-12">
+                                <div className="animate-pulse text-gray-400">
+                                    Generating your business idea...
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="markdown-content text-gray-700 dark:text-gray-300">
+                                <ReactMarkdown
+                                    remarkPlugins={[remarkGfm, remarkBreaks]}
+                                >
+                                    {idea}
+                                </ReactMarkdown>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
         </main>
