@@ -1,12 +1,11 @@
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import StreamingResponse, PlainTextResponse
 from openai import OpenAI
 from dotenv import load_dotenv
 import os
 
 app = FastAPI()
-@app.get("/api", response_class=PlainTextResponse)
-@app.get("/api/", response_class=PlainTextResponse, include_in_schema=False)
+@app.get("/api/")
 def idea():
     load_dotenv()
     api_key = os.getenv("OPENROUTER_API_KEY")
@@ -14,20 +13,24 @@ def idea():
 
     client = OpenAI(api_key=api_key, base_url=api_base_url)
     prompt = (
-        "Create a concise, complete business idea for an AI concierge. Cover the target "
-        "users, problem, key features, revenue model, and a simple MVP. Use plain-text "
-        "labels instead of Markdown headings and keep it under 200 words."
+        "Come up with a new business idea for AI Agents and keep it under 200 words."
     )
-    response = client.chat.completions.create(
+    stream = client.chat.completions.create(
         model="nvidia/nemotron-3.5-lightning:free",
         messages=[{"role": "user", "content": prompt}],
         max_tokens=600,
         extra_body={"reasoning": {"effort": "none"}},
+        stream=True
     )
-    idea_text = response.choices[0].message.content
-    if not idea_text:
-        raise HTTPException(
-            status_code=502,
-            detail="OpenRouter returned an empty response. Please try again.",
-        )
-    return idea_text
+
+    def event_stream():
+        for chunk in stream:
+            text = chunk.choices[0].delta.content
+            if text:
+                lines = text.split("\n")
+                for line in lines:
+                    yield f"data: {line}\n"
+                yield "\n"    
+        yield "event: done\ndata: [DONE]\n\n"
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")
